@@ -4,9 +4,452 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lumi - Tareas con Dino</title>
-  <!-- Full content will be pushed separately if needed -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+
+    :root {
+      --primary: #34d399;
+      --secondary: #60a5fa;
+      --accent: #fbbf24;
+      --pink: #f472b6;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Fredoka', 'Segoe UI', system-ui, sans-serif;
+      background: url('images/bg.jpg') center/cover no-repeat fixed;
+      background-color: #e0f2fe;
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.94);
+      border-radius: 28px;
+      padding: 20px 16px 24px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+      backdrop-filter: blur(6px);
+      animation: fadeInUp 0.6s ease-out;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    header { text-align: center; margin-bottom: 12px; }
+    .dino-container {
+      width: 130px;
+      height: 130px;
+      margin: 0 auto 8px;
+    }
+    .dino {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid #fff;
+      box-shadow: 0 8px 20px rgba(52,211,153,0.45);
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .dino.celebrate {
+      animation: celebrateDino 0.8s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+    @keyframes celebrateDino {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.25) rotate(-12deg); }
+      50% { transform: scale(1.15) rotate(10deg); }
+      75% { transform: scale(1.2) rotate(-6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    h1 { 
+      margin: 0; 
+      font-size: 2.5rem; 
+      color: #059669; 
+      font-weight: 700;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .subtitle { color: #64748b; font-size: 1rem; margin-top: 2px; }
+    .progress {
+      background: #e2e8f0;
+      height: 18px;
+      border-radius: 20px;
+      margin: 14px 0 6px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .progress-bar {
+      background: linear-gradient(90deg, #34d399, #10b981, #34d399);
+      background-size: 200% 100%;
+      height: 100%;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 20px;
+      animation: shimmer 2s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .stars { 
+      text-align: center; 
+      font-size: 1.7rem; 
+      margin: 4px 0 8px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .tasks { margin-top: 8px; }
+    .task {
+      display: flex;
+      align-items: center;
+      padding: 14px 12px;
+      margin-bottom: 10px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      animation: slideIn 0.4s ease-out backwards;
+    }
+    .task:nth-child(1) { animation-delay: 0.05s; }
+    .task:nth-child(2) { animation-delay: 0.1s; }
+    .task:nth-child(3) { animation-delay: 0.15s; }
+    .task:nth-child(4) { animation-delay: 0.2s; }
+    .task:nth-child(5) { animation-delay: 0.25s; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .task:active { transform: scale(0.97); }
+    .task.done {
+      background: #f0fdf4;
+      opacity: 0.8;
+      transform: scale(0.98);
+    }
+    .task.done .task-text { 
+      text-decoration: line-through; 
+      color: #94a3b8;
+      transition: all 0.3s;
+    }
+    .checkbox {
+      width: 34px;
+      height: 34px;
+      border: 3px solid #cbd5e1;
+      border-radius: 12px;
+      margin-right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      background: #fff;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .task.done .checkbox {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      transform: scale(1.1) rotate(360deg);
+    }
+    .task-text { flex: 1; font-size: 1.12rem; font-weight: 600; }
+    .add-task {
+      margin-top: 18px;
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      border: 3px solid #e2e8f0;
+      border-radius: 16px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus { 
+      border-color: var(--primary); 
+      box-shadow: 0 0 0 4px rgba(52,211,153,0.15);
+    }
+    button {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16,185,129,0.35);
+      transition: all 0.2s;
+    }
+    button:active { 
+      transform: scale(0.95); 
+      box-shadow: 0 2px 8px rgba(16,185,129,0.3);
+    }
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .celebration-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      z-index: 100;
+    }
+    .celebration-overlay.show {
+      opacity: 1;
+    }
+    .star-burst {
+      position: absolute;
+      font-size: 2.5rem;
+      animation: starFly 0.8s ease-out forwards;
+    }
+    .star-burst:nth-child(1) { animation-delay: 0s; --x: -80px; --y: -120px; }
+    .star-burst:nth-child(2) { animation-delay: 0.05s; --x: 90px; --y: -100px; }
+    .star-burst:nth-child(3) { animation-delay: 0.1s; --x: -60px; --y: 110px; }
+    .star-burst:nth-child(4) { animation-delay: 0.08s; --x: 100px; --y: 90px; }
+    .star-burst:nth-child(5) { animation-delay: 0.12s; --x: 0px; --y: -140px; }
+    .star-burst:nth-child(6) { animation-delay: 0.15s; --x: -110px; --y: 40px; }
+    @keyframes starFly {
+      0% { transform: translate(0,0) scale(0.3); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)) scale(1.4); opacity: 0; }
+    }
+  </style>
 </head>
 <body>
-  <p>Lumi v2 - see README for details. Full file available locally.</p>
+  <div class="container">
+    <header>
+      <div class="dino-container">
+        <img src="images/dino.jpg" alt="Lumi Dino" class="dino" id="dino">
+      </div>
+      <h1>Lumi</h1>
+      <p class="subtitle">¡Las tareas del día con tu dino!</p>
+      <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="stars" id="stars">⭐ 0 / 0</div>
+    </header>
+
+    <div class="tasks" id="tasksList"></div>
+
+    <div class="add-task">
+      <input type="text" id="newTask" placeholder="Nueva tarea..." maxlength="60">
+      <button id="addBtn">Agregar</button>
+    </div>
+
+    <div class="footer">
+      Lumi v2 • Escribí la tarea para completarla<br>
+      Toca una tarea y escribila completa
+    </div>
+  </div>
+
+  <div class="celebration-overlay" id="celebration">
+    <span class="star-burst">⭐</span>
+    <span class="star-burst">🌟</span>
+    <span class="star-burst">✨</span>
+    <span class="star-burst">⭐</span>
+    <span class="star-burst">🌟</span>
+    <span class="star-burst">✨</span>
+  </div>
+
+  <script>
+    // Phrases for voice (map to audio files you generate with ElevenLabs)
+    const VOICE_PHRASES = {
+      hello: 'audio/hola.mp3',
+      good: 'audio/muy_bien.mp3',
+      excellent: 'audio/excelente.mp3',
+      complete: 'audio/completada.mp3',
+      allDone: 'audio/todo_listo.mp3'
+    };
+
+    const DEFAULT_TASKS = [
+      { id: 1, text: 'Cepillarse los dientes', done: false },
+      { id: 2, text: 'Ordenar la pieza', done: false },
+      { id: 3, text: 'Beber agua', done: false },
+      { id: 4, text: 'Ir al baño', done: false },
+      { id: 5, text: 'Ordenar los juguetes', done: false }
+    ];
+
+    let tasks = JSON.parse(localStorage.getItem('lumiTasks')) || DEFAULT_TASKS;
+    let nextId = Math.max(...tasks.map(t => t.id), 0) + 1;
+
+    const tasksList = document.getElementById('tasksList');
+    const progressBar = document.getElementById('progressBar');
+    const starsEl = document.getElementById('stars');
+    const dino = document.getElementById('dino');
+    const celebration = document.getElementById('celebration');
+    const newTaskInput = document.getElementById('newTask');
+    const addBtn = document.getElementById('addBtn');
+
+    function playVoice(key) {
+      const src = VOICE_PHRASES[key];
+      if (!src) return;
+      const audio = new Audio(src);
+      audio.play().catch(() => {
+        console.log('Audio no disponible aún:', key);
+      });
+    }
+
+    function normalize(str) {
+      return str.toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function startWriting(task) {
+      // Si ya está hecha, no hacer nada (o permitir desmarcar si se quiere)
+      if (task.done) return;
+
+      const existing = document.getElementById('write-input-' + task.id);
+      if (existing) return;
+
+      const container = document.querySelector(`[data-task-id="${task.id}"]`);
+      if (!container) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'write-input-' + task.id;
+      input.placeholder = 'Escribí la tarea completa...';
+      input.style.cssText = 'margin-top:8px; width:100%; padding:10px 12px; border:2px solid #4ade80; border-radius:10px; font-size:1rem;';
+      input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+      input.spellcheck = false;
+
+      const checkBtn = document.createElement('button');
+      checkBtn.textContent = 'Listo';
+      checkBtn.style.cssText = 'margin-top:6px; padding:8px 16px; background:#4ade80; color:white; border:none; border-radius:10px; font-weight:600;';
+
+      const wrapper = document.createElement('div');
+      wrapper.style.marginTop = '8px';
+      wrapper.appendChild(input);
+      wrapper.appendChild(checkBtn);
+      container.appendChild(wrapper);
+
+      input.focus();
+
+      const tryComplete = () => {
+        const written = normalize(input.value);
+        const expected = normalize(task.text);
+        if (written === expected) {
+          task.done = true;
+          save();
+          celebrate();
+
+          const doneCount = tasks.filter(t => t.done).length;
+          const isLast = doneCount === tasks.length;
+          if (isLast) {
+            playVoice('allDone');
+          } else {
+            playVoice('complete');
+          }
+          render();
+        } else {
+          input.style.borderColor = '#ef4444';
+          input.placeholder = 'Casi... intentá de nuevo';
+          setTimeout(() => {
+            input.style.borderColor = '#4ade80';
+            input.placeholder = 'Escribí la tarea completa...';
+          }, 1200);
+        }
+      };
+
+      checkBtn.onclick = tryComplete;
+      input.onkeypress = (e) => { if (e.key === 'Enter') tryComplete(); };
+    }
+
+    function celebrate() {
+      dino.classList.add('celebrate');
+      celebration.classList.add('show');
+      setTimeout(() => {
+        dino.classList.remove('celebrate');
+        celebration.classList.remove('show');
+      }, 700);
+    }
+
+    function save() {
+      localStorage.setItem('lumiTasks', JSON.stringify(tasks));
+    }
+
+    function render() {
+      tasksList.innerHTML = '';
+      const done = tasks.filter(t => t.done).length;
+      const total = tasks.length;
+
+      tasks.forEach(task => {
+        const div = document.createElement('div');
+        div.className = 'task' + (task.done ? ' done' : '');
+        div.dataset.taskId = task.id;
+        div.innerHTML = `
+          <div class="checkbox">${task.done ? '✓' : ''}</div>
+          <div class="task-text">${task.text}</div>
+        `;
+        if (!task.done) {
+          div.onclick = () => startWriting(task);
+        } else {
+          div.onclick = () => {
+            task.done = false;
+            save();
+            render();
+          };
+        }
+        tasksList.appendChild(div);
+      });
+
+      const pct = total ? (done / total) * 100 : 0;
+      progressBar.style.width = pct + '%';
+      starsEl.textContent = `⭐ ${done} / ${total}`;
+    }
+
+    function addTask() {
+      const text = newTaskInput.value.trim();
+      if (!text) return;
+      tasks.push({ id: nextId++, text, done: false });
+      newTaskInput.value = '';
+      save();
+      render();
+      playVoice('hello');
+    }
+
+    addBtn.onclick = addTask;
+    newTaskInput.onkeypress = (e) => { if (e.key === 'Enter') addTask(); };
+
+    // Initial render + welcome
+    render();
+    setTimeout(() => playVoice('hello'), 600);
+
+    // Reset tasks daily (simple version)
+    const today = new Date().toDateString();
+    if (localStorage.getItem('lumiDate') !== today) {
+      tasks.forEach(t => t.done = false);
+      localStorage.setItem('lumiDate', today);
+      save();
+      render();
+    }
+  </script>
 </body>
 </html>
