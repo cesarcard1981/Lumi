@@ -1,26 +1,16 @@
-# Lumi v2 - Tareas con Dino + Voz ElevenLabs + Práctica de escritura
+# Lumi v2 - Tareas con Dino + Voz ElevenLabs
 
-App simple, offline y divertida para que el nene haga sus tareas del día con la mascota dinosaurio, practicando escritura al mismo tiempo.
-
-## Mejoras de la Versión 2
-
-- **Práctica de escritura integrada**: para completar una tarea hay que escribirla correctamente con el teclado del celular.
-- **Voz con ElevenLabs**: audios locales (hola, completada, todo listo, etc.). Quedan offline, no dependen de suscripción.
-- **Diseño más infantil**: tipografía Fredoka, colores vivos, tarjetas redondeadas, fondo con nubes y estrellas.
-- **Animaciones CSS avanzadas**: dinosaurio flotante, entrada de tareas, checkbox giratorio, barra con shimmer, explosión de estrellas al completar.
-- **Destildar tareas**: se puede tocar una tarea ya hecha para desmarcarla y rehacerla.
-- **Progreso y reinicio diario** automáticos.
-- Completamente offline y sin dependencias externas (excepto la fuente de Google Fonts).
+App simple y offline para que el nene haga sus tareas del día con la mascota dinosaurio.
 
 ## Cómo usarla
 
 1. Abrí `index.html` en el navegador del celular o la compu.
-2. Las tareas se guardan solas (localStorage).
+2. Las tareas se guardan solas en el teléfono (localStorage).
 3. Cada día se reinician automáticamente.
 
-## Audios (ElevenLabs)
+## Integrar la voz de ElevenLabs (local)
 
-Generá estos archivos y ponelos en la carpeta `audio/`:
+Generá estos audios cortos en ElevenLabs (español, voz divertida de dinosaurio o la que elijas) y guardalos en la carpeta `audio/` con estos nombres exactos:
 
 | Archivo          | Texto sugerido                          |
 |------------------|-----------------------------------------|
@@ -30,16 +20,17 @@ Generá estos archivos y ponelos en la carpeta `audio/`:
 | `completada.mp3` | ¡Tarea lista!                          |
 | `todo_listo.mp3` | ¡Wow! Completaste todas las tareas. ¡Sos un campeón! |
 
-Una vez generados, quedan locales para siempre.
+Una vez que pongas los archivos en `audio/`, la app los reproduce sola cuando:
+- Se abre la app
+- Completa una tarea
+- Termina todas las del día
 
-## Tareas por defecto
+**Importante:** Los audios quedan 100% locales. No hace falta internet ni seguir pagando ElevenLabs después de generarlos.
 
-- Cepillarse los dientes
-- Ordenar la pieza
-- Beber agua
-- Ir al baño
-- Ordenar los juguetes
+## Personalizar
 
-Podés agregar más desde la app.
+- Cambiá las tareas por defecto en el código (array `DEFAULT_TASKS`).
+- Agregá más frases de voz editando `VOICE_PHRASES`.
+- La mascota está en `images/dino.jpg`.
 
-¡Listo para usar!
+¡Listo para probar!
