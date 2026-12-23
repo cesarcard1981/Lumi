@@ -1,36 +1,49 @@
-# Lumi v2 - Tareas con Dino + Voz ElevenLabs
+# Lumi - Tareas con Dino + Voz ElevenLabs
 
-App simple y offline para que el nene haga sus tareas del día con la mascota dinosaurio.
+App offline para que Martino haga sus tareas del día y practique escritura con Lumi, el dinosaurio.
+
+Funciona como sitio estático (GitHub Pages) y se puede instalar como PWA.
 
 ## Cómo usarla
 
-1. Abrí `index.html` en el navegador del celular o la compu.
-2. Las tareas se guardan solas en el teléfono (localStorage).
-3. Cada día se reinician automáticamente.
+1. Abrí la app en el celular o la compu.
+2. Tocá una tarea y escribila. Lumi perdona mayúsculas, tildes, puntos y espacios de más, y te marca la siguiente letra si hay un error.
+3. **Nueva tarea** queda siempre a la vista: papá dicta, Martino escribe, elige un dibujo y marca **Todos los días** o **Solo hoy**.
+4. Las estrellas se acumulan, hay racha diaria y un álbum de stickers.
+5. Todo se guarda en el teléfono. Si el almacenamiento está dañado, Lumi vuelve a las tareas de siempre.
 
-## Integrar la voz de ElevenLabs (local)
+## Instalar en el celular
 
-Generá estos audios cortos en ElevenLabs (español, voz divertida de dinosaurio o la que elijas) y guardalos en la carpeta `audio/` con estos nombres exactos:
+En Chrome o Safari: menú → **Agregar a pantalla de inicio**. Después de la primera carga, la app y las voces funcionan sin internet.
 
-| Archivo          | Texto sugerido                          |
-|------------------|-----------------------------------------|
-| `hola.mp3`       | ¡Hola! ¿Listo para las tareas de hoy?  |
-| `muy_bien.mp3`   | ¡Muy bien! Completaste una más.        |
-| `excelente.mp3`  | ¡Excelente trabajo!                    |
-| `completada.mp3` | ¡Tarea lista!                          |
-| `todo_listo.mp3` | ¡Wow! Completaste todas las tareas. ¡Sos un campeón! |
+En GitHub Pages la app queda en una ruta como `/Lumi/`. Todos los archivos usan rutas relativas (`./`).
 
-Una vez que pongas los archivos en `audio/`, la app los reproduce sola cuando:
-- Se abre la app
-- Completa una tarea
-- Termina todas las del día
+## Voces locales
 
-**Importante:** Los audios quedan 100% locales. No hace falta internet ni seguir pagando ElevenLabs después de generarlos.
+Los audios están en `audio/` y se reproducen así:
+
+| Archivo | Cuándo suena |
+|---------|----------------|
+| `hola.mp3` | Al abrir la app o tocar a Lumi |
+| `completada.mp3`, `muy_bien.mp3`, `excelente.mp3` | Al completar una tarea (se van turnando) |
+| `todo_listo.mp3` | Cuando terminan todas las tareas del día |
+
+## Desarrollo
+
+No hace falta compilar. Serví la carpeta con cualquier servidor estático:
+
+```bash
+python3 -m http.server 8080
+```
+
+Tests:
+
+```bash
+node --test
+```
 
 ## Personalizar
 
-- Cambiá las tareas por defecto en el código (array `DEFAULT_TASKS`).
-- Agregá más frases de voz editando `VOICE_PHRASES`.
-- La mascota está en `images/dino.jpg`.
-
-¡Listo para probar!
+- Las tareas por defecto están en `lib.js` (`DEFAULT_TASKS`).
+- Los stickers del álbum están en `STICKERS`.
+- La mascota está en `images/dino.jpg`. Los íconos de la PWA salen de `images/dino-icon.jpg`.
