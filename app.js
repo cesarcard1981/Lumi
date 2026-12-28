@@ -39,10 +39,19 @@ let selectedEmoji = '🌟';
 let selectedRepeat = 'daily';
 let confirmHandler = null;
 let bubbleTimer = null;
+let completingTaskId = null;
+let enteringTaskId = null;
+let displayedStars = null;
+let lastDoneCount = state.tasks.filter((task) => task.done).length;
+let lastProgressPct = null;
+let albumInvite = false;
+let starFlightId = 0;
+let completionTimer = null;
 
 const els = {
   tasksList: document.getElementById('tasksList'),
   progressBar: document.getElementById('progressBar'),
+  progressPrize: document.getElementById('progressPrize'),
   todayStars: document.getElementById('todayStars'),
   totalStars: document.getElementById('totalStars'),
   streak: document.getElementById('streak'),
@@ -74,6 +83,10 @@ function persist() {
   saveState(storage, state);
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function playVoice(key) {
   const src = VOICE_PHRASES[key];
   if (!src) return;
@@ -91,18 +104,31 @@ function playVoice(key) {
   }
 }
 
+function replayClass(el, className) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 function showBubble(text) {
   els.speech.hidden = false;
   els.speech.textContent = text;
+  if (!prefersReducedMotion()) replayClass(els.speech, 'speech-pop');
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => {
     els.speech.hidden = true;
+    els.speech.classList.remove('speech-pop');
   }, 2600);
 }
 
 function setMood(mood) {
-  els.dinoWrap.classList.remove('mood-start', 'mood-playful', 'mood-celebrate', 'mood-all-done');
+  els.dinoWrap.classList.remove('mood-start', 'mood-playful', 'mood-squash', 'mood-celebrate', 'mood-all-done');
   els.dinoWrap.classList.add(mood);
+}
+
+function currentMood() {
+  return [...els.dinoWrap.classList].find((name) => name.startsWith('mood-')) || '';
 }
 
 function refreshMood() {
@@ -111,6 +137,7 @@ function refreshMood() {
 }
 
 function burstConfetti(duration = 1800) {
+  if (prefersReducedMotion()) return;
   const canvas = els.confettiCanvas;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -186,11 +213,121 @@ function startWriting(task) {
   if (input) input.focus();
 }
 
+function fillCheckbox(checkbox, done) {
+  checkbox.replaceChildren();
+  if (!done) return;
+  const mark = document.createElement('span');
+  mark.className = 'check-mark';
+  mark.textContent = '✓';
+  checkbox.appendChild(mark);
+}
+
+function paintStrike(textEl, animate) {
+  if (!textEl) return;
+  textEl.querySelectorAll('.strike-line').forEach((node) => node.remove());
+  const textNode = [...textEl.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+  if (!textNode || !textNode.textContent) return;
+
+  const parentRect = textEl.getBoundingClientRect();
+  if (!parentRect.width) return;
+
+  const range = document.createRange();
+  range.selectNodeContents(textNode);
+  const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+  const draw = Boolean(animate) && !prefersReducedMotion();
+
+  rects.forEach((rect) => {
+    const line = document.createElement('span');
+    line.className = 'strike-line' + (draw ? ' draw' : '');
+    line.style.left = `${rect.left - parentRect.left}px`;
+    line.style.top = `${rect.top - parentRect.top + rect.height * 0.52}px`;
+    line.style.width = `${rect.width}px`;
+    textEl.appendChild(line);
+  });
+}
+
+function paintDoneStrikes(animateTaskId = null) {
+  state.tasks.forEach((task) => {
+    if (!task.done) return;
+    const textEl = els.tasksList.querySelector(`[data-task-id="${task.id}"] .task-text`);
+    paintStrike(textEl, animateTaskId === task.id);
+  });
+}
+
+function applyCompletedTaskCard(taskId) {
+  const card = els.tasksList.querySelector(`[data-task-id="${taskId}"]`);
+  if (!card) return null;
+  card.classList.add('done');
+  if (!prefersReducedMotion()) card.classList.add('just-completed');
+  const checkbox = card.querySelector('.checkbox');
+  if (checkbox) fillCheckbox(checkbox, true);
+  const panel = card.querySelector('.write-panel');
+  if (panel) panel.remove();
+  paintStrike(card.querySelector('.task-text'), true);
+  return card;
+}
+
+function flyStarToCounter(fromEl, onArrive) {
+  const toEl = els.totalStars;
+  if (!fromEl || !toEl || prefersReducedMotion()) {
+    onArrive();
+    return;
+  }
+
+  const flight = ++starFlightId;
+  const star = document.createElement('div');
+  star.className = 'flying-star';
+  star.textContent = '⭐';
+  star.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(star);
+
+  const from = fromEl.getBoundingClientRect();
+  const to = toEl.getBoundingClientRect();
+  const sx = from.left + from.width / 2;
+  const sy = from.top + from.height / 2;
+  const ex = to.left + to.width / 2;
+  const ey = to.top + to.height / 2;
+  const mx = (sx + ex) / 2 + 42;
+  const my = Math.min(sy, ey) - 78;
+
+  const finish = () => {
+    star.remove();
+    if (flight === starFlightId) onArrive();
+  };
+
+  if (typeof star.animate !== 'function') {
+    finish();
+    return;
+  }
+
+  const animation = star.animate(
+    [
+      { transform: `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(0.45)`, opacity: 0.15 },
+      { transform: `translate(${mx}px, ${my}px) translate(-50%, -50%) scale(1.28)`, opacity: 1, offset: 0.48 },
+      { transform: `translate(${ex}px, ${ey}px) translate(-50%, -50%) scale(0.72)`, opacity: 1 }
+    ],
+    { duration: 620, easing: 'cubic-bezier(0.22, 0.8, 0.28, 1)', fill: 'forwards' }
+  );
+
+  animation.finished.then(finish).catch(finish);
+}
+
 function tryComplete(task, input) {
   if (textsMatch(input.value, task.text)) {
+    const previousStars = state.totalStars;
+    const previousUnlocked = new Set(state.unlockedStickers || []);
     const result = completeTask(state, task.id, todayKey());
     persist();
     writingId = null;
+    completingTaskId = task.id;
+
+    const reduceMotion = prefersReducedMotion();
+    const shouldFly = Boolean(result.awardedStar) && !reduceMotion;
+    displayedStars = shouldFly ? previousStars : null;
+
+    const unlockedNow = state.unlockedStickers || [];
+    if (unlockedNow.some((id) => !previousUnlocked.has(id))) albumInvite = true;
+
     burstConfetti(result.justFinishedAll ? 2400 : 1400);
     if (result.justFinishedAll) {
       playVoice('allDone');
@@ -203,7 +340,52 @@ function tryComplete(task, input) {
       setMood('mood-celebrate');
       setTimeout(refreshMood, 900);
     }
-    render();
+
+    let card = applyCompletedTaskCard(task.id);
+    if (!card) {
+      render();
+      card = els.tasksList.querySelector(`[data-task-id="${task.id}"]`);
+    }
+    renderStats({
+      pulseProgress: true,
+      justFinishedAll: result.justFinishedAll
+    });
+
+    const settle = () => {
+      completingTaskId = null;
+      displayedStars = null;
+      if (writingId || editingId) {
+        renderStats();
+        paintDoneStrikes();
+        return;
+      }
+      render();
+    };
+
+    const arrive = () => {
+      displayedStars = null;
+      renderStats();
+      if (result.awardedStar && !reduceMotion) replayClass(els.totalStars, 'pulse');
+      clearTimeout(completionTimer);
+      completionTimer = setTimeout(settle, reduceMotion ? 0 : 280);
+    };
+
+    if (shouldFly && card) {
+      flyStarToCounter(card.querySelector('.checkbox'), arrive);
+    } else {
+      arrive();
+    }
+
+    if (shouldFly) {
+      clearTimeout(completionTimer);
+      completionTimer = setTimeout(() => {
+        if (displayedStars != null) {
+          displayedStars = null;
+          renderStats();
+        }
+        settle();
+      }, 1400);
+    }
     return;
   }
 
@@ -218,6 +400,12 @@ function renderTasks() {
   state.tasks.forEach((task) => {
     const card = document.createElement('article');
     card.className = 'task' + (task.done ? ' done' : '');
+    if (completingTaskId === task.id && task.done && !prefersReducedMotion()) {
+      card.classList.add('just-completed');
+    }
+    if (enteringTaskId === task.id && !prefersReducedMotion()) {
+      card.classList.add('task-enter');
+    }
     card.dataset.taskId = String(task.id);
 
     const row = document.createElement('div');
@@ -225,7 +413,7 @@ function renderTasks() {
 
     const checkbox = document.createElement('div');
     checkbox.className = 'checkbox';
-    checkbox.textContent = task.done ? '✓' : '';
+    fillCheckbox(checkbox, task.done);
 
     const icon = document.createElement('div');
     icon.className = 'task-icon';
@@ -354,17 +542,47 @@ function renderTasks() {
 
     els.tasksList.appendChild(card);
   });
+
+  paintDoneStrikes(completingTaskId);
 }
 
-function renderStats() {
+function renderStats(options = {}) {
   const done = state.tasks.filter((task) => task.done).length;
   const total = state.tasks.length;
   const pct = total ? (done / total) * 100 : 0;
+  const starsToShow = displayedStars == null ? state.totalStars : displayedStars;
+  const reduceMotion = prefersReducedMotion();
+  const progressed = lastProgressPct != null && pct > lastProgressPct;
+  const doneIncreased = done > lastDoneCount;
+
   els.progressBar.style.width = `${pct}%`;
   els.todayStars.textContent = `Hoy: ${done} / ${total}`;
-  els.totalStars.textContent = `⭐ ${state.totalStars}`;
+  els.totalStars.textContent = `⭐ ${starsToShow}`;
   els.streak.textContent = `🔥 ${state.streak}`;
-  els.doneBanner.classList.toggle('show', allTasksDone(state));
+
+  const allDone = allTasksDone(state);
+  const wasShown = els.doneBanner.classList.contains('show');
+  els.doneBanner.classList.toggle('show', allDone);
+  if (allDone && (!wasShown || options.justFinishedAll) && !reduceMotion) {
+    replayClass(els.doneBanner, 'enter');
+  }
+  if (!allDone) els.doneBanner.classList.remove('enter');
+
+  if (els.progressPrize) {
+    els.progressPrize.textContent = allDone ? '👑' : '⭐';
+    els.progressPrize.classList.toggle('celebrate', allDone);
+    if ((options.pulseProgress || progressed) && !reduceMotion) {
+      replayClass(els.progressPrize, allDone ? 'celebrate' : 'pulse');
+    }
+  }
+
+  if (doneIncreased && !reduceMotion) replayClass(els.todayStars, 'hop');
+  if (options.justFinishedAll && !reduceMotion) replayClass(els.streak, 'pulse');
+
+  els.albumBtn.classList.toggle('invite', albumInvite);
+
+  lastDoneCount = done;
+  lastProgressPct = pct;
 }
 
 function renderAlbum() {
@@ -393,7 +611,10 @@ function renderAlbum() {
 function render() {
   renderTasks();
   renderStats();
-  refreshMood();
+  const mood = currentMood();
+  if (mood !== 'mood-celebrate' && mood !== 'mood-playful' && mood !== 'mood-squash') {
+    refreshMood();
+  }
 }
 
 function renderEmojiPicker() {
@@ -403,10 +624,17 @@ function renderEmojiPicker() {
     btn.type = 'button';
     btn.className = 'emoji-choice' + (emoji === selectedEmoji ? ' selected' : '');
     btn.textContent = emoji;
+    btn.dataset.emoji = emoji;
     btn.setAttribute('aria-label', `Elegir ${emoji}`);
+    btn.setAttribute('aria-selected', emoji === selectedEmoji ? 'true' : 'false');
     btn.addEventListener('click', () => {
       selectedEmoji = emoji;
-      renderEmojiPicker();
+      els.emojiPicker.querySelectorAll('.emoji-choice').forEach((choice) => {
+        const on = choice.dataset.emoji === emoji;
+        choice.classList.toggle('selected', on);
+        choice.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (!prefersReducedMotion()) replayClass(btn, 'pop');
     });
     els.emojiPicker.appendChild(btn);
   });
@@ -426,14 +654,39 @@ function handleAddTask() {
   }
   addTask(state, { text, icon: selectedEmoji, repeat: selectedRepeat }, todayKey());
   persist();
+  const newId = state.tasks[state.tasks.length - 1].id;
+  enteringTaskId = newId;
   els.newTask.value = '';
   render();
+  const card = els.tasksList.querySelector(`[data-task-id="${newId}"]`);
+  if (card) {
+    const rect = card.getBoundingClientRect();
+    const outOfView = rect.bottom > window.innerHeight - 8 || rect.top < 8;
+    if (outOfView) {
+      card.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'nearest'
+      });
+    }
+    card.addEventListener('animationend', () => {
+      card.classList.remove('task-enter');
+      if (enteringTaskId === newId) enteringTaskId = null;
+    }, { once: true });
+  } else {
+    enteringTaskId = null;
+  }
   playVoice('hello');
   showBubble('¡Nueva tarea anotada!');
 }
 
 function tapLumi() {
-  setMood('mood-playful');
+  if (prefersReducedMotion()) setMood('mood-playful');
+  else {
+    setMood('mood-squash');
+    setTimeout(() => {
+      if (currentMood() === 'mood-squash') setMood('mood-playful');
+    }, 180);
+  }
   const phrase = TAP_PHRASES[Math.floor(Math.random() * TAP_PHRASES.length)];
   showBubble(phrase);
   playVoice('hello');
@@ -454,6 +707,8 @@ els.confirmYes.addEventListener('click', () => {
 });
 els.confirmNo.addEventListener('click', closeConfirm);
 els.albumBtn.addEventListener('click', () => {
+  albumInvite = false;
+  els.albumBtn.classList.remove('invite');
   renderAlbum();
   els.albumOverlay.hidden = false;
 });
@@ -472,6 +727,10 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+
+window.addEventListener('resize', () => {
+  paintDoneStrikes();
+});
 
 renderEmojiPicker();
 render();
