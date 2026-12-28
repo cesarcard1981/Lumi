@@ -60,7 +60,7 @@ async function completeTaskByWriting(page, taskText, typed) {
   });
   await page.type('.write-panel input', typed, { delay: 8 });
   await page.click('.write-panel button');
-  await sleep(250);
+  await sleep(1100);
 }
 
 async function runViewport(browser, viewport, { screenshots = false, fullFlow = false } = {}) {
@@ -140,9 +140,17 @@ async function runViewport(browser, viewport, { screenshots = false, fullFlow = 
   });
   await page.type('.write-panel input', 'cepillarse  los dientes!!!', { delay: 8 });
     await page.click('.write-panel button');
-    await sleep(400);
-    const afterMatch = await page.evaluate(() => document.querySelector('.task')?.classList.contains('done'));
-    if (!afterMatch) throw new Error('Forgiving punctuation/space match did not complete the task');
+    await sleep(1100);
+    const afterMatch = await page.evaluate(() => ({
+      done: document.querySelector('.task')?.classList.contains('done'),
+      check: document.querySelector('.task.done .check-mark')?.textContent || '',
+      stars: document.querySelector('#totalStars')?.textContent || '',
+      prize: document.querySelector('#progressPrize')?.textContent || ''
+    }));
+    if (!afterMatch.done) throw new Error('Forgiving punctuation/space match did not complete the task');
+    if (afterMatch.check !== '✓') throw new Error('Completed task is missing the check mark');
+    if (!afterMatch.stars.includes('1')) throw new Error(`Star counter did not update: ${afterMatch.stars}`);
+    if (!afterMatch.prize) throw new Error('Progress prize icon missing');
 
     // Create dictated task with emoji + Solo hoy
     await page.click('#newTask');
@@ -151,7 +159,7 @@ async function runViewport(browser, viewport, { screenshots = false, fullFlow = 
     await emojiButtons[4].click(); // 📚
     await page.click('#repeatToday');
     await page.click('#addBtn');
-    await sleep(200);
+    await sleep(450);
     const created = await page.evaluate(() => {
       const tasks = [...document.querySelectorAll('.task')].map((card) => ({
         text: card.querySelector('.task-text')?.textContent,
@@ -249,16 +257,20 @@ async function runViewport(browser, viewport, { screenshots = false, fullFlow = 
     for (const text of remaining) {
       await completeTaskByWriting(page, text, text);
     }
-    await sleep(500);
+    await sleep(900);
     const finished = await page.evaluate(() => ({
       allDone: [...document.querySelectorAll('.task')].every((card) => card.classList.contains('done')),
       banner: document.querySelector('#doneBanner')?.classList.contains('show'),
       mood: document.querySelector('#dinoWrap')?.className || '',
       stars: document.querySelector('#totalStars')?.textContent,
-      streak: document.querySelector('#streak')?.textContent
+      streak: document.querySelector('#streak')?.textContent,
+      prize: document.querySelector('#progressPrize')?.textContent || '',
+      albumInvite: document.querySelector('#albumBtn')?.classList.contains('invite')
     }));
     if (!finished.allDone || !finished.banner) throw new Error('All-tasks celebration state missing');
     if (!finished.mood.includes('mood-all-done')) throw new Error('Lumi did not enter all-done mood');
+    if (finished.prize !== '👑') throw new Error('Progress prize did not switch to crown');
+    if (!String(finished.streak).includes('1')) throw new Error(`Streak did not update: ${finished.streak}`);
     await assertNoOverflow(page, `${viewport.width} celebration`);
     if (screenshots) {
       await page.screenshot({ path: path.join(ARTIFACTS, 'lumi_all_done_360.png'), fullPage: true });
@@ -304,6 +316,35 @@ try {
   results.push(await runViewport(browser, { width: 1280, height: 800 }, { fullFlow: true }));
   results.push(await runViewport(browser, { width: 320, height: 720 }));
   results.push(await runViewport(browser, { width: 412, height: 800 }));
+
+  const reduced = await browser.createBrowserContext();
+  const reducedPage = await reduced.newPage();
+  await reducedPage.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  await reducedPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const reducedLogs = await collectPage(reducedPage);
+  await reducedPage.goto(BASE, { waitUntil: 'networkidle0' });
+  await reducedPage.evaluate(() => localStorage.clear());
+  await reducedPage.reload({ waitUntil: 'networkidle0' });
+  await reducedPage.waitForSelector('#tasksList .task');
+  const firstCard = await reducedPage.$('.task');
+  await firstCard.$eval('.task-row', (el) => el.click());
+  await reducedPage.waitForSelector('.write-panel input');
+  await reducedPage.type('.write-panel input', 'Cepillarse los dientes', { delay: 4 });
+  await reducedPage.click('.write-panel button');
+  await sleep(200);
+  const reducedState = await reducedPage.evaluate(() => ({
+    done: document.querySelector('.task')?.classList.contains('done'),
+    flying: document.querySelectorAll('.flying-star').length,
+    stars: document.querySelector('#totalStars')?.textContent || '',
+    reduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }));
+  if (!reducedState.reduce) throw new Error('Reduced motion media query was not applied');
+  if (!reducedState.done) throw new Error('Reduced motion completion did not mark the task done');
+  if (reducedState.flying) throw new Error('Reduced motion still spawned a flying star');
+  if (!reducedState.stars.includes('1')) throw new Error('Reduced motion star counter did not update immediately');
+  await reducedPage.close();
+  await reduced.close();
+  results.push({ viewport: { width: 390, height: 844, reducedMotion: true }, logs: reducedLogs, home: {}, sw: {} });
 } finally {
   await browser.close();
 }

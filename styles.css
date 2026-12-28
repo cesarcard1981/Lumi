@@ -26,6 +26,7 @@
   --muted: #64748b;
   --card: rgba(255, 255, 255, 0.95);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --press-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 * { box-sizing: border-box; }
@@ -94,11 +95,16 @@ header { text-align: center; margin-bottom: 10px; }
   animation: float 4s ease-in-out infinite;
   display: block;
   background: #fff;
+  transform-origin: center bottom;
 }
 
 .dino-wrap.mood-playful .dino,
 .dino.wiggle {
   animation: wiggle 0.7s ease-in-out;
+}
+
+.dino-wrap.mood-squash .dino {
+  animation: squashStretch 0.42s var(--press-ease);
 }
 
 .dino-wrap.mood-celebrate .dino {
@@ -146,6 +152,11 @@ header { text-align: center; margin-bottom: 10px; }
   font-weight: 600;
   font-size: 0.98rem;
   box-shadow: 0 4px 10px rgba(16, 185, 129, 0.12);
+  transform-origin: center top;
+}
+
+.speech.speech-pop {
+  animation: speechPop 0.38s var(--press-ease);
 }
 
 .speech[hidden] { display: none; }
@@ -179,18 +190,34 @@ h1 {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
 }
 
+.stat-chip.pulse {
+  animation: chipPulse 0.42s var(--press-ease);
+}
+
 .album-btn {
   background: linear-gradient(135deg, #fde68a, #fbbf24);
   color: #78350f;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35);
+  transition: transform 180ms var(--press-ease), box-shadow 180ms ease;
+}
+
+.album-btn.invite {
+  animation: albumInvite 1.15s ease-in-out infinite;
+}
+
+.album-btn:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 6px rgba(251, 191, 36, 0.28);
 }
 
 .progress {
+  position: relative;
   background: #e2e8f0;
   height: 16px;
   border-radius: 20px;
-  margin: 12px 0 6px;
-  overflow: hidden;
+  margin: 14px 10px 8px 0;
+  overflow: visible;
 }
 
 .progress-bar {
@@ -203,11 +230,35 @@ h1 {
   animation: shimmer 2s linear infinite;
 }
 
+.progress-prize {
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.15rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
+  pointer-events: none;
+}
+
+.progress-prize.pulse {
+  animation: prizePulse 0.42s var(--press-ease);
+}
+
+.progress-prize.celebrate {
+  animation: prizeCelebrate 0.7s var(--press-ease);
+  font-size: 1.45rem;
+}
+
 .today-stars {
   text-align: center;
   font-size: 1.15rem;
   font-weight: 700;
   margin: 2px 0 8px;
+}
+
+.today-stars.hop {
+  animation: todayHop 0.38s var(--press-ease);
 }
 
 .tasks { margin-top: 8px; }
@@ -221,9 +272,19 @@ h1 {
   background: #fff;
   border-radius: 18px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+  transition: transform 180ms var(--press-ease), box-shadow 180ms ease, background 0.2s ease;
+}
+
+.task:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .task.done { background: #f0fdf4; }
+
+.task.task-enter {
+  animation: taskEnter 0.42s var(--press-ease);
+}
 
 .task-row {
   display: flex;
@@ -245,12 +306,22 @@ h1 {
   font-size: 1.3rem;
   flex-shrink: 0;
   background: #fff;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .task.done .checkbox {
   background: var(--primary);
   border-color: var(--primary);
   color: white;
+}
+
+.check-mark {
+  display: inline-block;
+  line-height: 1;
+}
+
+.task.just-completed .check-mark {
+  animation: checkBounce 350ms var(--press-ease);
 }
 
 .task-icon {
@@ -260,6 +331,7 @@ h1 {
 }
 
 .task-text {
+  position: relative;
   flex: 1;
   min-width: 0;
   font-size: 1.12rem;
@@ -269,8 +341,20 @@ h1 {
 }
 
 .task.done .task-text {
-  text-decoration: line-through;
   color: #94a3b8;
+}
+
+.strike-line {
+  position: absolute;
+  height: 2px;
+  background: #94a3b8;
+  border-radius: 2px;
+  pointer-events: none;
+  transform-origin: left center;
+}
+
+.strike-line.draw {
+  animation: strikeDrawLine 250ms ease forwards;
 }
 
 .task-actions {
@@ -280,6 +364,7 @@ h1 {
 }
 
 .icon-btn {
+  position: relative;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -290,6 +375,21 @@ h1 {
   color: #334155;
   font-size: 0.95rem;
   cursor: pointer;
+  transition: transform 180ms var(--press-ease);
+}
+
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
 }
 
 .write-panel, .edit-panel {
@@ -362,11 +462,21 @@ h1 {
   font-family: inherit;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  transition: transform 180ms var(--press-ease), box-shadow 180ms ease;
+}
+
+.primary-btn:active, .ghost-btn:active, #addBtn:active, .write-panel button:active, .edit-panel button:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.22);
 }
 
 .ghost-btn {
   background: #e2e8f0;
   color: #334155;
+  box-shadow: none;
+}
+
+.ghost-btn:active {
   box-shadow: none;
 }
 
@@ -396,8 +506,8 @@ h1 {
 }
 
 .emoji-choice {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 3px solid transparent;
   border-radius: 12px;
@@ -405,11 +515,20 @@ h1 {
   box-shadow: none;
   font-size: 1.3rem;
   cursor: pointer;
+  transition: transform 180ms var(--press-ease), border-color 150ms ease, background 150ms ease;
 }
 
 .emoji-choice.selected {
   border-color: #10b981;
   background: #dcfce7;
+}
+
+.emoji-choice.pop {
+  animation: emojiPop 250ms var(--press-ease);
+}
+
+.emoji-choice:active {
+  transform: scale(0.96);
 }
 
 .repeat-toggle {
@@ -421,6 +540,7 @@ h1 {
 .repeat-toggle button {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   padding: 12px 8px;
   border: 0;
   border-radius: 14px;
@@ -431,11 +551,16 @@ h1 {
   font-size: 0.98rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, transform 180ms var(--press-ease), box-shadow 150ms ease;
 }
 
 .repeat-toggle button.selected {
   background: #10b981;
   color: #fff;
+}
+
+.repeat-toggle button:active {
+  transform: scale(0.96);
 }
 
 .footer {
@@ -497,17 +622,32 @@ h1 {
 .sticker .need { color: var(--muted); font-size: 0.8rem; }
 
 .done-banner {
-  display: none;
-  margin: 8px 0;
-  padding: 10px;
+  display: block;
+  max-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-14px);
   border-radius: 16px;
   background: #fef3c7;
   color: #92400e;
   font-weight: 700;
   text-align: center;
+  transition: max-height 0.35s ease, opacity 0.3s ease, transform 0.35s ease, margin 0.3s ease, padding 0.3s ease;
 }
 
-.done-banner.show { display: block; }
+.done-banner.show {
+  max-height: 80px;
+  margin: 8px 0;
+  padding: 10px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.done-banner.enter {
+  animation: bannerSlide 0.42s var(--press-ease);
+}
 
 #confettiCanvas {
   position: fixed;
@@ -516,6 +656,17 @@ h1 {
   height: 100%;
   pointer-events: none;
   z-index: 30;
+}
+
+.flying-star {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  font-size: 1.45rem;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 @keyframes float {
@@ -528,6 +679,13 @@ h1 {
   25% { transform: rotate(-10deg) scale(1.08); }
   50% { transform: rotate(10deg) scale(1.12); }
   75% { transform: rotate(-6deg) scale(1.06); }
+}
+
+@keyframes squashStretch {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(1.14, 0.86); }
+  70% { transform: scale(0.94, 1.1); }
+  100% { transform: scale(1, 1); }
 }
 
 @keyframes celebrateDino {
@@ -548,6 +706,66 @@ h1 {
   100% { background-position: -200% 0; }
 }
 
+@keyframes checkBounce {
+  0% { transform: scale(0.2); opacity: 0; }
+  70% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes strikeDrawLine {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes chipPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
+@keyframes prizePulse {
+  0%, 100% { transform: translateY(-50%) scale(1); }
+  50% { transform: translateY(-50%) scale(1.3); }
+}
+
+@keyframes prizeCelebrate {
+  0% { transform: translateY(-50%) scale(1); }
+  45% { transform: translateY(-50%) scale(1.55); }
+  100% { transform: translateY(-50%) scale(1.2); }
+}
+
+@keyframes todayHop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+}
+
+@keyframes bannerSlide {
+  from { transform: translateY(-18px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes albumInvite {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes emojiPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes taskEnter {
+  0% { transform: translateY(16px) scale(0.96); opacity: 0; }
+  70% { transform: translateY(-4px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes speechPop {
+  0% { transform: scale(0.7); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 @media (max-width: 360px) {
   body { padding: 8px; }
   .container { padding: 12px 10px 16px; border-radius: 22px; }
@@ -555,4 +773,50 @@ h1 {
   .icon-btn { width: 32px; height: 32px; }
   .checkbox { width: 30px; height: 30px; }
   .write-panel input, #newTask { font-size: 1.28rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .dino,
+  .dino-wrap.mood-playful .dino,
+  .dino-wrap.mood-squash .dino,
+  .dino-wrap.mood-celebrate .dino,
+  .dino-wrap.mood-all-done .dino,
+  .progress-bar,
+  .album-btn.invite,
+  .speech.speech-pop,
+  .task.task-enter,
+  .task.just-completed .check-mark,
+  .strike-line.draw,
+  .stat-chip.pulse,
+  .progress-prize.pulse,
+  .progress-prize.celebrate,
+  .today-stars.hop,
+  .emoji-choice.pop,
+  .done-banner.enter {
+    animation: none !important;
+  }
+
+  .flying-star { display: none !important; }
+
+  .task:active,
+  .album-btn:active,
+  .icon-btn:active,
+  .emoji-choice:active,
+  .repeat-toggle button:active,
+  .primary-btn:active,
+  .ghost-btn:active,
+  #addBtn:active,
+  .write-panel button:active,
+  .edit-panel button:active {
+    transform: none;
+  }
 }
